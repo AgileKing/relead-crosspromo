@@ -165,8 +165,12 @@ namespace Relead.CrossPromo
         public bool AutoClose => _autoCloseAfterEarnedSec > 0 && WatchedSec >= _rewardAfterSec + _autoCloseAfterEarnedSec;
 
         public void Tick(float dt) { if (dt > 0) WatchedSec += dt; }
-        /// <summary>Top-left Skip button visible.</summary>
-        public bool CanSkip => WatchedSec >= _skipAfterSec;
+        /// <summary>Skip is hidden this long right before the reward, so a late tap can't lose it (decision 0019).</summary>
+        public const float SkipHiddenBeforeRewardSec = 1f;
+
+        /// <summary>Top-left Skip button visible (not in the last second before the reward; back once earned).</summary>
+        public bool CanSkip => WatchedSec >= _skipAfterSec
+            && (Earned || WatchedSec < _rewardAfterSec - SkipHiddenBeforeRewardSec);
         /// <summary>Download panel over the playing video.</summary>
         public bool ShowEndCard => WatchedSec >= _endCardAtSec;
         /// <summary>Watched long enough: any close now = Completed.</summary>

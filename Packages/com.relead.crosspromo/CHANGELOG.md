@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.7] - 2026-11-29
+
+- **Skip hidden before the reward**: the Skip button disappears 1 s before the reward (29 s with the 30 s timeline) and comes back once earned, so a late tap can't lose the reward (decision 0019).
+
 ## [0.1.6] - 2026-11-28
 
 - **Fix**: `CrossPromoInfo.PackageVersion` said 0.1.4 in 0.1.5, so events reported `packageVersion` 0.1.4 and `minPackageVersion` judged the build as 0.1.4. Skip 0.1.5.

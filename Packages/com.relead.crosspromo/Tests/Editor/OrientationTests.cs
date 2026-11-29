@@ -181,6 +181,23 @@ namespace Relead.CrossPromo.Tests
         }
 
         [Test]
+        public void WatchClockHidesSkipInTheLastSecondBeforeTheReward()
+        {
+            var c = new WatchClock(0f, 25f, 30f);
+            Assert.AreEqual(1f, WatchClock.SkipHiddenBeforeRewardSec);
+            c.Tick(28.5f);
+            Assert.IsTrue(c.CanSkip);
+            c.Tick(0.5f);
+            Assert.IsFalse(c.CanSkip, "hidden from 29 s");
+            c.Tick(0.5f);
+            Assert.IsFalse(c.CanSkip);
+            Assert.IsFalse(c.Earned);
+            c.Tick(0.5f);
+            Assert.IsTrue(c.Earned);
+            Assert.IsTrue(c.CanSkip, "back once earned (Skip = Completed then)");
+        }
+
+        [Test]
         public void WatchClockSkipDelayAndRewardNeverBeforeEndCard()
         {
             var c = new WatchClock(5f, 25f, 10f);
