@@ -13,7 +13,7 @@ Decided 2026-11-27 with the user. Phase 1 = option A (video). Everything is prep
 ## Store rules (hard constraints)
 
 - Reward for **watching** only. Never a reward that depends on installing or playing another game (Apple 3.2.2, Google Play incentivized-install policy).
-- Ad timeline (decision 0008): Skip top left from `skipAfterSec` (0 = from the start, no reward), download panel over the playing video at `endCardAtSec` (25 s), "Earned! Close" next to the top-right × at `rewardAfterSec` (30 s) = reward. Content loops until closed.
+- Ad timeline (decision 0008): Skip top left from `skipAfterSec` (0 = from the start, no reward), download panel over the playing video at `endCardAtSec` (25 s), orange "Earned! Close" next to the top-right × at `rewardAfterSec` (30 s) = reward; the video then freezes as a gray still, Skip is gone and every close counts as Completed; a store click from 15 s earns the reward and closes the ad before the store opens (decision 0020). Content loops until the reward.
 - No downloaded code (Apple 2.5.2). Video/images/JSON are fine. HTML/JS in the system web view (option C) is allowed.
 - No advertising ID (IDFA/GAID), no ATT prompt. Identifiers: iOS `identifierForVendor` (same for all our apps on a device), Android/Windows: our own random install ID.
 

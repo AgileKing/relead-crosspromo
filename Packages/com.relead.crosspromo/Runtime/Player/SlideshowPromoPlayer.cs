@@ -66,6 +66,7 @@ namespace Relead.CrossPromo
         AspectRatioFitter _fitter;
         Text _name;
         Button _cta;
+        Texture2D _still;
 
         /// <summary>Always the host orientation: no rotate hint for the slideshow.</summary>
         protected override PromoOrientation ContentOrientation => Request.HostOrientation != null
@@ -107,7 +108,7 @@ namespace Relead.CrossPromo
             _name.rectTransform.anchorMax = new Vector2(1, 1);
             _name.rectTransform.offsetMin = new Vector2(48, 0);
             _name.rectTransform.offsetMax = new Vector2(-480, 0);
-            _cta = PromoUI.Button("Cta", bar.transform, PromoUI.T(Request.Language, "Get it", "Downloaden"), new Color(0.15f, 0.75f, 0.3f, 1f), Color.white, 48,
+            _cta = PromoUI.Button("Cta", bar.transform, PromoUI.T(Request.Language, "Get it", "Downloaden"), PromoUI.StoreColor, Color.white, 48,
                 () => ClickStore(CurrentTarget));
             PromoUI.Place((RectTransform)_cta.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(400, 130));
             ShowSlide(0);
@@ -135,5 +136,20 @@ namespace Relead.CrossPromo
         }
 
         protected override void StopContent() { _running = false; }
+
+        /// <summary>Reward earned: stay on the current slide, shown gray (decision 0020).</summary>
+        protected override void FreezeContent()
+        {
+            _running = false;
+            if (_image.texture != null) _still = PromoUI.GrayStill(_image.texture);
+            if (_still != null) { _image.texture = _still; _image.color = Color.white; }
+            else _image.color = new Color(PromoUI.StillBrightness, PromoUI.StillBrightness, PromoUI.StillBrightness, 1f);
+        }
+
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+            if (_still != null) Destroy(_still);
+        }
     }
 }

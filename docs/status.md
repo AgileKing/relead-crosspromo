@@ -1,5 +1,9 @@
 # Status / handoff
 
+## 0.1.8 (2026-12-02)
+
+Clear reward state (decision 0020): at 30 s the video freezes as a gray, dimmed still; "Earned! Close" is orange; Skip stays gone; every close after the reward is Completed (also a scene change); a store click from 15 s watched earns the reward and closes the ad before the store opens. 169 EditMode tests pass. **Not checked visually yet**: the gray still (GPU read-back of the video RenderTexture on Android/iOS; the fallback is a dark tint) and the orange button next to the green download panel.
+
 ## 0.1.4 (2026-11-27)
 
 Codex review (`docs/reviews/2026-11-27-codex-review.md`) fixed: daily cap counts completed promos only (0011); download trust and size caps (0012); broken/stalled video → deleted + slideshow, result exactly once (0013); ad pauses on focus loss / background (0014); safe area and host shape changes mid-ad (0015); no `device_model` (0016); clock-back cap, promo audio via AudioSource + `CrossPromoConfig.IsMuted`, atomic file writes (0017). 164 EditMode tests pass. **Device test needed**: pause/focus and returning from the store, AudioSource sound on Android/iOS, notch phones in landscape (safe area, rotated stage). Tell crosspromo-content: `bytes` + `sha256` and plain relative paths are now required (live catalog already complies).

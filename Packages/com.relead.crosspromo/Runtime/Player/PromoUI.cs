@@ -237,6 +237,60 @@ namespace Relead.CrossPromo
             return Mathf.Min(corner, edge);
         }
 
+        /// <summary>"Earned! Close": orange, so it never looks like a (green) store button (decision 0020).</summary>
+        public static readonly Color EarnedColor = new Color(1f, 0.55f, 0.1f, 1f);
+        /// <summary>Store buttons (download panel, slideshow bar).</summary>
+        public static readonly Color StoreColor = new Color(0.15f, 0.75f, 0.3f, 1f);
+        /// <summary>Brightness of the gray still after the reward: dimmed, so the orange button stands out.</summary>
+        public const float StillBrightness = 0.45f;
+
+        /// <summary>In place: grayscale (Rec. 601 luma) times <paramref name="brightness"/>, alpha kept. Pure, tested.</summary>
+        public static void Desaturate(Color32[] px, float brightness)
+        {
+            float k = Mathf.Clamp01(brightness);
+            for (int i = 0; i < px.Length; i++)
+            {
+                var c = px[i];
+                byte y = (byte)Mathf.Clamp(Mathf.RoundToInt((0.299f * c.r + 0.587f * c.g + 0.114f * c.b) * k), 0, 255);
+                px[i] = new Color32(y, y, y, c.a);
+            }
+        }
+
+        /// <summary>
+        /// Gray, dimmed copy of what <paramref name="source"/> shows now (a video RenderTexture or a slide). Null
+        /// when the GPU read-back fails; the caller then only tints. The caller destroys the result.
+        /// </summary>
+        public static Texture2D GrayStill(Texture source, int maxSide = 1280)
+        {
+            if (source == null || source.width <= 0 || source.height <= 0) return null;
+            float scale = Mathf.Min(1f, (float)maxSide / Mathf.Max(source.width, source.height));
+            int w = Mathf.Max(1, Mathf.RoundToInt(source.width * scale)), h = Mathf.Max(1, Mathf.RoundToInt(source.height * scale));
+            var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+            var prev = RenderTexture.active;
+            try
+            {
+                Graphics.Blit(source, rt);
+                RenderTexture.active = rt;
+                var still = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "CrossPromoStill" };
+                still.ReadPixels(new Rect(0, 0, w, h), 0, 0, false);
+                var px = still.GetPixels32();
+                Desaturate(px, StillBrightness);
+                still.SetPixels32(px);
+                still.Apply(false, true);
+                return still;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[CrossPromo] gray still failed: " + e.Message);
+                return null;
+            }
+            finally
+            {
+                RenderTexture.active = prev;
+                RenderTexture.ReleaseTemporary(rt);
+            }
+        }
+
         public static string T(string language, string en, string nl)
             => !string.IsNullOrEmpty(language) && language.StartsWith("nl", StringComparison.OrdinalIgnoreCase) ? nl : en;
     }

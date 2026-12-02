@@ -194,7 +194,71 @@ namespace Relead.CrossPromo.Tests
             Assert.IsFalse(c.Earned);
             c.Tick(0.5f);
             Assert.IsTrue(c.Earned);
-            Assert.IsTrue(c.CanSkip, "back once earned (Skip = Completed then)");
+            Assert.IsFalse(c.CanSkip, "stays gone once earned: only × and Earned (decision 0020)");
+            c.Tick(5f);
+            Assert.IsFalse(c.CanSkip);
+        }
+
+        [Test]
+        public void WatchClockEveryCloseAfterTheRewardIsCompleted()
+        {
+            var c = new WatchClock(0f, 25f, 30f);
+            c.Tick(29f);
+            Assert.AreEqual(PromoOutcome.Skipped, c.Settle(PromoOutcome.Skipped), "before 30 s Skip loses the reward");
+            Assert.AreEqual(PromoOutcome.Failed, c.Settle(PromoOutcome.Failed));
+            c.Tick(1f);
+            Assert.AreEqual(PromoOutcome.Completed, c.Settle(PromoOutcome.Skipped), "late Skip tap");
+            Assert.AreEqual(PromoOutcome.Completed, c.Settle(PromoOutcome.Failed), "scene change / error after the reward");
+            Assert.AreEqual(PromoOutcome.Completed, c.Settle(PromoOutcome.Completed));
+        }
+
+        [Test]
+        public void WatchClockStoreClickEarnsFromFifteenSeconds()
+        {
+            Assert.AreEqual(15f, WatchClock.StoreClickRewardAfterSec);
+            var c = new WatchClock(0f, 25f, 30f);
+            c.Tick(14.9f);
+            Assert.IsFalse(c.StoreClickEarns);
+            Assert.IsFalse(c.ClickStore(), "before 15 s: store opens, no reward");
+            Assert.IsFalse(c.Earned);
+            Assert.AreEqual(PromoOutcome.Skipped, c.Settle(PromoOutcome.Skipped), "an early click doesn't earn it later either");
+            c.Tick(0.1f);
+            Assert.IsTrue(c.StoreClickEarns);
+            Assert.IsTrue(c.ClickStore(), "from 15 s: reward before the store opens");
+            Assert.IsTrue(c.Earned);
+            Assert.IsTrue(c.EarnedByStoreClick);
+            Assert.AreEqual(0, c.SecondsUntilReward);
+            Assert.AreEqual(PromoOutcome.Completed, c.Settle(PromoOutcome.Skipped));
+
+            var late = new WatchClock(0f, 25f, 30f);
+            late.Tick(31f);
+            Assert.IsTrue(late.ClickStore());
+            Assert.IsFalse(late.EarnedByStoreClick, "the timeline earned it already");
+
+            var short_ = new WatchClock(0f, 5f, 10f);
+            short_.Tick(10f);
+            Assert.IsTrue(short_.StoreClickEarns, "reward rule below 15 s: earned with the reward");
+        }
+
+        [Test]
+        public void EarnedButtonIsNotStoreGreenAndStillIsGrayAndDim()
+        {
+            var e = PromoUI.EarnedColor;
+            var g = PromoUI.StoreColor;
+            Assert.Greater(Mathf.Abs(e.r - g.r) + Mathf.Abs(e.g - g.g) + Mathf.Abs(e.b - g.b), 1f, "orange vs green");
+            Assert.Greater(e.r, e.g);
+            Assert.Greater(e.g, e.b);
+
+            var px = new[] { new Color32(255, 255, 255, 255), new Color32(0, 200, 60, 128), new Color32(0, 0, 0, 255) };
+            PromoUI.Desaturate(px, 0.5f);
+            Assert.That(px[0].r, Is.InRange(127, 128), "white at half brightness");
+            Assert.AreEqual(px[0].r, px[0].b);
+            Assert.AreEqual(255, px[0].a);
+            Assert.AreEqual(px[1].r, px[1].g);
+            Assert.AreEqual(px[1].g, px[1].b);
+            Assert.That(px[1].r, Is.InRange(61, 62), "luma of the green, halved");
+            Assert.AreEqual(128, px[1].a, "alpha kept");
+            Assert.AreEqual(new Color32(0, 0, 0, 255), px[2]);
         }
 
         [Test]

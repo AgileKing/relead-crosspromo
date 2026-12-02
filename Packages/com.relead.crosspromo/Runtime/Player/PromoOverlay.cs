@@ -69,6 +69,9 @@ namespace Relead.CrossPromo
         /// <summary>Called with active time only (not while paused / unfocused).</summary>
         protected virtual void TickContent(float dt) { }
         protected virtual void PauseContent() { }
+        /// <summary>Reward earned: stop on the current frame and show it gray, so the video's own (store-like)
+        /// buttons don't compete with "Earned! Close" (decision 0020). Content stays frozen until the ad closes.</summary>
+        protected virtual void FreezeContent() { }
         protected virtual void ResumeContent() { }
 
         public void Begin(PlaybackRequest request, Action<PromoResult> done)
@@ -127,8 +130,9 @@ namespace Relead.CrossPromo
             PromoUI.Place((RectTransform)_close.transform, Vector2.one, Vector2.one, new Vector2(-32, -32), new Vector2(96, 96));
             _close.gameObject.SetActive(false);
 
+            // Orange, never the green of the store buttons (decision 0020).
             _earned = PromoUI.Button("Earned", Safe, PromoUI.T(Request.Language, "Earned! Close", "Verdiend! Sluiten"),
-                new Color(0.15f, 0.75f, 0.3f, 1f), Color.white, 30, OnEarnedClicked);
+                PromoUI.EarnedColor, Color.white, 30, OnEarnedClicked);
             // Portrait phone ≈ 730 canvas units wide (1080 reference, match 0.5): 32+160 left, 32+96+16+320 right still fit.
             PromoUI.Place((RectTransform)_earned.transform, Vector2.one, Vector2.one, new Vector2(-32 - 96 - 16, -32), new Vector2(320, 96));
             _earned.gameObject.SetActive(false);
@@ -170,7 +174,8 @@ namespace Relead.CrossPromo
                 {
                     if (AppActive) TickContent(dt);
                     if (_finished) return;
-                    if (AppActive && ContentRunning) Clock.Tick(dt);
+                    // After the reward the content is frozen on purpose; the clock keeps running for the auto-close.
+                    if (AppActive && (ContentRunning || Clock.Earned)) Clock.Tick(dt);
                     _skip.gameObject.SetActive(Clock.CanSkip);
                     _skipGlow.SetActive(Clock.CanSkip);
                     bool earned = Clock.Earned;
@@ -189,8 +194,8 @@ namespace Relead.CrossPromo
                     if (Clock.ShowEndCard && _endCard == null && ShowsDownloadPanel) ShowEndCard();
                     if (earned && !_earnedTracked)
                     {
-                        _earnedTracked = true;
-                        Track("promo_earned", new Dictionary<string, object> { { "watchedSec", Clock.WatchedSec } });
+                        TrackEarned();
+                        FreezeContent();
                     }
                     if (Clock.AutoClose)
                     {
@@ -342,11 +347,18 @@ namespace Relead.CrossPromo
             Finish(PromoOutcome.Completed, null);
         }
 
-        /// <summary>Top-left Skip: no reward before rewardAfterSec, Completed after.</summary>
+        /// <summary>Top-left Skip: no reward; hidden once earned (a tap that still lands then = Completed, see Finish).</summary>
         void OnSkipClicked()
         {
-            if (!Clock.CanSkip) return;
-            Finish(Clock.Earned ? PromoOutcome.Completed : PromoOutcome.Skipped, null);
+            if (!Clock.CanSkip && !Clock.Earned) return;
+            Finish(PromoOutcome.Skipped, null);
+        }
+
+        void TrackEarned()
+        {
+            if (_earnedTracked) return;
+            _earnedTracked = true;
+            Track("promo_earned", new Dictionary<string, object> { { "watchedSec", Clock.WatchedSec }, { "byStoreClick", Clock.EarnedByStoreClick } });
         }
 
         protected virtual void StopContent() { }
@@ -371,6 +383,14 @@ namespace Relead.CrossPromo
             _storeClicked = true;
             var props = new Dictionary<string, object> { { "targetGameId", target.Game != null ? target.Game.Id : null } };
             Track("promo_store_click", props);
+            // From 15 s watched a store click earns the reward, and the ad closes as Completed BEFORE the store
+            // opens: the host grants the reward while the game still runs, so it can't be lost while the player
+            // is away or the OS kills the app (decision 0020). Earlier the ad stays open and pauses.
+            if (Clock != null && !_finished && Clock.ClickStore())
+            {
+                TrackEarned();
+                Finish(PromoOutcome.Completed, null);
+            }
             try
             {
                 if (Request.OpenStore != null) Request.OpenStore(target);
@@ -424,7 +444,7 @@ namespace Relead.CrossPromo
             if (hasStore)
             {
                 var cta = string.IsNullOrEmpty(target.Cta) ? PromoUI.T(Request.Language, "Get it", "Downloaden") : target.Cta;
-                var b = PromoUI.Button("Cta", _endCard, cta, new Color(0.15f, 0.75f, 0.3f, 1f), Color.white, 52, () => ClickStore(target));
+                var b = PromoUI.Button("Cta", _endCard, cta, PromoUI.StoreColor, Color.white, 52, () => ClickStore(target));
                 var brt = (RectTransform)b.transform;
                 if (tall)
                 {
@@ -458,6 +478,8 @@ namespace Relead.CrossPromo
         {
             if (_finished) return;
             _finished = true;
+            if (Clock != null) outcome = Clock.Settle(outcome);
+            if (outcome == PromoOutcome.Completed) reason = null;
             try { StopContent(); } catch (Exception e) { Debug.LogException(e); }
             var target = CurrentTarget;
             var result = new PromoResult
@@ -488,7 +510,9 @@ namespace Relead.CrossPromo
                 _finished = true;
                 var done = _done;
                 _done = null;
-                done(new PromoResult { Outcome = PromoOutcome.Failed, FailReason = "destroyed", PromoId = Request != null ? Request.PromoId : null, WatchedSec = Clock != null ? Clock.WatchedSec : 0, WasFallback = IsFallback });
+                // Already earned: still Completed (decision 0020).
+                var outcome = Clock != null ? Clock.Settle(PromoOutcome.Failed) : PromoOutcome.Failed;
+                done(new PromoResult { Outcome = outcome, FailReason = outcome == PromoOutcome.Failed ? "destroyed" : null, StoreClicked = _storeClicked, AutoClosed = _autoClosed, PromoId = Request != null ? Request.PromoId : null, WatchedSec = Clock != null ? Clock.WatchedSec : 0, WasFallback = IsFallback });
             }
         }
     }

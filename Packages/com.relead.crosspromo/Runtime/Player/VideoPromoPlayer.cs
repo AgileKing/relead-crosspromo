@@ -31,6 +31,8 @@ namespace Relead.CrossPromo
         AspectRatioFitter _fitter;
         bool _prepared;
         bool _wantPlay;
+        bool _frozen;
+        Texture2D _still;
         float _prepareElapsed;
         readonly StallWatch _stall = new StallWatch();
 
@@ -100,7 +102,7 @@ namespace Relead.CrossPromo
             _fitter.aspectRatio = (float)w / h;
             _prepared = true;
             _stall.Reset();
-            if (_wantPlay && AppActive) p.Play();
+            if (_wantPlay && AppActive && !_frozen) p.Play();
         }
 
         protected override void StartContent()
@@ -119,7 +121,7 @@ namespace Relead.CrossPromo
                 if (_prepareElapsed > PrepareTimeoutSec) Fail("prepare timeout");
                 return;
             }
-            if (!_wantPlay) return;
+            if (!_wantPlay || _frozen) return;
             _audio.mute = IsMuted();
             // Back from the background the platform may leave the decoder stopped: kick it.
             if (!_vp.isPlaying && _stall.StillSec > 0.5f) _vp.Play();
@@ -134,7 +136,17 @@ namespace Relead.CrossPromo
         protected override void ResumeContent()
         {
             _stall.Reset();
-            if (_vp != null && _prepared && _wantPlay) _vp.Play();
+            if (_vp != null && _prepared && _wantPlay && !_frozen) _vp.Play();
+        }
+
+        /// <summary>Reward earned: pause on the current frame (sound stops too) and show it as a gray still.</summary>
+        protected override void FreezeContent()
+        {
+            _frozen = true;
+            if (_vp != null && _prepared) _vp.Pause();
+            if (_image.texture != null) _still = PromoUI.GrayStill(_image.texture);
+            if (_still != null) { _image.texture = _still; _image.color = Color.white; }
+            else _image.color = new Color(PromoUI.StillBrightness, PromoUI.StillBrightness, PromoUI.StillBrightness, 1f);
         }
 
         protected override void StopContent()
@@ -146,6 +158,7 @@ namespace Relead.CrossPromo
         {
             base.OnDestroy();
             if (_rt != null) { _rt.Release(); Destroy(_rt); }
+            if (_still != null) Destroy(_still);
         }
     }
 }

@@ -168,13 +168,37 @@ namespace Relead.CrossPromo
         /// <summary>Skip is hidden this long right before the reward, so a late tap can't lose it (decision 0019).</summary>
         public const float SkipHiddenBeforeRewardSec = 1f;
 
-        /// <summary>Top-left Skip button visible (not in the last second before the reward; back once earned).</summary>
-        public bool CanSkip => WatchedSec >= _skipAfterSec
-            && (Earned || WatchedSec < _rewardAfterSec - SkipHiddenBeforeRewardSec);
+        /// <summary>Top-left Skip button visible: not in the last second before the reward, and gone for good once
+        /// earned (decisions 0019, 0020): from then on only × and "Earned! Close", both Completed.</summary>
+        public bool CanSkip => !Earned && WatchedSec >= _skipAfterSec && WatchedSec < _rewardAfterSec - SkipHiddenBeforeRewardSec;
+
+        /// <summary>A store click earns the reward from this much watching (decision 0020, user decision).</summary>
+        public const float StoreClickRewardAfterSec = 15f;
+
+        bool _earnedByStoreClick;
+
+        /// <summary>A store click now earns the reward (watched ≥ 15 s, or the reward is earned already).</summary>
+        public bool StoreClickEarns => Earned || WatchedSec >= Mathf.Min(StoreClickRewardAfterSec, _rewardAfterSec);
+
+        /// <summary>Store click: earns the reward when <see cref="StoreClickEarns"/>; true if it is earned now.</summary>
+        public bool ClickStore()
+        {
+            if (StoreClickEarns) _earnedByStoreClick = true;
+            return Earned;
+        }
+
+        /// <summary>True when a store click earned the reward before the timeline did.</summary>
+        public bool EarnedByStoreClick => _earnedByStoreClick && WatchedSec < _rewardAfterSec;
+
+        /// <summary>
+        /// The outcome the host gets: once earned, every way out (×, Skip race, scene change, playback error) is
+        /// Completed, so the reward is never lost after it was shown (decision 0020).
+        /// </summary>
+        public PromoOutcome Settle(PromoOutcome outcome) => Earned && outcome != PromoOutcome.Capped ? PromoOutcome.Completed : outcome;
         /// <summary>Download panel over the playing video.</summary>
         public bool ShowEndCard => WatchedSec >= _endCardAtSec;
         /// <summary>Watched long enough: any close now = Completed.</summary>
-        public bool Earned => WatchedSec >= _rewardAfterSec;
+        public bool Earned => _earnedByStoreClick || WatchedSec >= _rewardAfterSec;
         /// <summary>Whole seconds left until the reward (top-right countdown).</summary>
         public int SecondsUntilReward => Earned ? 0 : Mathf.CeilToInt(_rewardAfterSec - WatchedSec);
         /// <summary>0..1 towards the reward, for the progress bar.</summary>
