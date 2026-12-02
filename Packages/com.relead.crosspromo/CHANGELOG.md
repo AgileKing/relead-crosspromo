@@ -5,7 +5,7 @@
 - **Clear reward state** (decision 0020): at the reward the video freezes as a gray, dimmed still (the slideshow too), and "Earned! Close" is orange instead of store green.
 - **Skip stays gone** once earned. Only × and "Earned! Close" remain.
 - **After the reward every close is Completed**: also a late Skip tap, a playback error, or a scene change (was Failed "destroyed").
-- **Store click from 15 s watched earns the reward**: the ad closes as `Completed` before the store opens, so the reward can't be lost while the player is away. `promo_earned` gets prop `byStoreClick`. Hosts: no API change.
+- **Store click from 25 s watched (when the download panel appears) earns the reward**: the ad closes as `Completed` before the store opens, so the reward can't be lost while the player is away. `promo_earned` gets prop `byStoreClick`. Hosts: no API change.
 
 ## [0.1.7] - 2026-11-29
 

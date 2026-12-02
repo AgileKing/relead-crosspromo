@@ -213,18 +213,18 @@ namespace Relead.CrossPromo.Tests
         }
 
         [Test]
-        public void WatchClockStoreClickEarnsFromFifteenSeconds()
+        public void WatchClockStoreClickEarnsFromTwentyFiveSeconds()
         {
-            Assert.AreEqual(15f, WatchClock.StoreClickRewardAfterSec);
+            Assert.AreEqual(25f, WatchClock.StoreClickRewardAfterSec);
             var c = new WatchClock(0f, 25f, 30f);
-            c.Tick(14.9f);
+            c.Tick(24.9f);
             Assert.IsFalse(c.StoreClickEarns);
-            Assert.IsFalse(c.ClickStore(), "before 15 s: store opens, no reward");
+            Assert.IsFalse(c.ClickStore(), "before 25 s: store opens, no reward");
             Assert.IsFalse(c.Earned);
             Assert.AreEqual(PromoOutcome.Skipped, c.Settle(PromoOutcome.Skipped), "an early click doesn't earn it later either");
             c.Tick(0.1f);
             Assert.IsTrue(c.StoreClickEarns);
-            Assert.IsTrue(c.ClickStore(), "from 15 s: reward before the store opens");
+            Assert.IsTrue(c.ClickStore(), "from 25 s: reward before the store opens");
             Assert.IsTrue(c.Earned);
             Assert.IsTrue(c.EarnedByStoreClick);
             Assert.AreEqual(0, c.SecondsUntilReward);
@@ -237,7 +237,7 @@ namespace Relead.CrossPromo.Tests
 
             var short_ = new WatchClock(0f, 5f, 10f);
             short_.Tick(10f);
-            Assert.IsTrue(short_.StoreClickEarns, "reward rule below 15 s: earned with the reward");
+            Assert.IsTrue(short_.StoreClickEarns, "reward rule below 25 s: earned with the reward");
         }
 
         [Test]

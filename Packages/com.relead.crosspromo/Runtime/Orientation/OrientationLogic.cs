@@ -173,11 +173,11 @@ namespace Relead.CrossPromo
         public bool CanSkip => !Earned && WatchedSec >= _skipAfterSec && WatchedSec < _rewardAfterSec - SkipHiddenBeforeRewardSec;
 
         /// <summary>A store click earns the reward from this much watching (decision 0020, user decision).</summary>
-        public const float StoreClickRewardAfterSec = 15f;
+        public const float StoreClickRewardAfterSec = 25f;
 
         bool _earnedByStoreClick;
 
-        /// <summary>A store click now earns the reward (watched ≥ 15 s, or the reward is earned already).</summary>
+        /// <summary>A store click now earns the reward (watched ≥ 25 s = download panel time, or the reward is earned already).</summary>
         public bool StoreClickEarns => Earned || WatchedSec >= Mathf.Min(StoreClickRewardAfterSec, _rewardAfterSec);
 
         /// <summary>Store click: earns the reward when <see cref="StoreClickEarns"/>; true if it is earned now.</summary>

@@ -383,7 +383,7 @@ namespace Relead.CrossPromo
             _storeClicked = true;
             var props = new Dictionary<string, object> { { "targetGameId", target.Game != null ? target.Game.Id : null } };
             Track("promo_store_click", props);
-            // From 15 s watched a store click earns the reward, and the ad closes as Completed BEFORE the store
+            // From 25 s watched a store click earns the reward, and the ad closes as Completed BEFORE the store
             // opens: the host grants the reward while the game still runs, so it can't be lost while the player
             // is away or the OS kills the app (decision 0020). Earlier the ad stays open and pauses.
             if (Clock != null && !_finished && Clock.ClickStore())

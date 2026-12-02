@@ -2,7 +2,7 @@
 
 ## 0.1.8 (2026-12-02)
 
-Clear reward state (decision 0020): at 30 s the video freezes as a gray, dimmed still; "Earned! Close" is orange; Skip stays gone; every close after the reward is Completed (also a scene change); a store click from 15 s watched earns the reward and closes the ad before the store opens. 169 EditMode tests pass. **Not checked visually yet**: the gray still (GPU read-back of the video RenderTexture on Android/iOS; the fallback is a dark tint) and the orange button next to the green download panel.
+Clear reward state (decision 0020): at 30 s the video freezes as a gray, dimmed still; "Earned! Close" is orange; Skip stays gone; every close after the reward is Completed (also a scene change); a store click from 25 s watched earns the reward and closes the ad before the store opens. 169 EditMode tests pass. **Not checked visually yet**: the gray still (GPU read-back of the video RenderTexture on Android/iOS; the fallback is a dark tint) and the orange button next to the green download panel.
 
 ## 0.1.4 (2026-11-27)
 
